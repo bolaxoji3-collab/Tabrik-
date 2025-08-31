@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tug‘ilgan kun!</title>
+<style>
+  :root{
+    --gold1:#caa64b; --gold2:#f7e27f; --gold3:#8f6b2c;
+    --bg:#0a0d1a; --text:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+  .center{display:flex;align-items:center;justify-content:center}
+  .stack{display:flex;flex-direction:column;gap:1rem}
+  .wrap{position:relative;width:100%;height:100%}
+
+  /* --- Intro / Names --- */
+  .panel{
+    position:absolute;inset:0;padding:clamp(16px,3vw,32px);
+    display:grid;place-items:center;background:radial-gradient(1200px 600px at 50% 120%, #152040 0%, #0a0d1a 60%, #05060c 100%);
+  }
+  .card{
+    width:min(900px,92vw);padding:clamp(18px,3.2vw,28px);
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.35);backdrop-filter: blur(6px);
+  }
+  h1{font-size:clamp(28px,5.8vw,46px);margin:0 0 .3rem 0;letter-spacing:.4px}
+  p.lead{opacity:.9;margin:.2rem 0 1rem 0;font-size:clamp(14px,3.6vw,18px)}
+  .names{
+    display:flex;flex-wrap:wrap;gap:.6rem;max-height:40vh;overflow:auto;margin:.6rem 0 1rem 0
+  }
+  .tag{
+    padding:.5rem .8rem;border-radius:999px;
+    background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.15);font-weight:600;font-size:clamp(13px,3.2vw,16px)
+  }
+  .btn{
+    align-self:flex-start;border:0;border-radius:999px;
+    padding:.9rem 1.4rem;font-weight:700;letter-spacing:.3px;
+    background:linear-gradient(135deg,#6ec3ff,#d4a7ff 50%,#ffd39a);color:#0a0d1a;cursor:pointer;
+    box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .12s ease, filter .2s ease
+  }
+  .btn:active{transform:translateY(1px)}
+  .hint{opacity:.8;font-size:.9rem}
+
+  /* --- Stage (door + fireworks + cake + texts) --- */
+  .stage{position:absolute;inset:0;pointer-events:none}
+  /* Golden door */
+  .door{
+    position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;z-index:8;pointer-events:none
+  }
+  .leaf{
+    background:
+      linear-gradient(90deg,rgba(0,0,0,.25),transparent 12% 88%,rgba(255,255,255,.18)),
+      linear-gradient(160deg,var(--gold2),var(--gold1) 45%,var(--gold3));
+    box-shadow:inset 0 0 50px rgba(255,255,255,.25), inset 0 0 8px rgba(0,0,0,.35);
+    border:2px solid rgba(255,255,255,.3);
+    position:relative;transition:transform 1.2s cubic-bezier(.2,.7,0,1);
+  }
+  .leaf::after{ /* handle */
+    content:""; position:absolute; top:50%; transform:translateY(-50%);
+    width:12px;height:12px;border-radius:50%;
+    right:clamp(10px,3vw,22px);background:radial-gradient(#fff,#d7bd66);
+    box-shadow:0 0 18px rgba(255,215,130,.9), inset 0 0 4px rgba(0,0,0,.6);
+  }
+  .door.open .leaf.left{transform:translateX(-100%)}
+  .door.open .leaf.right{transform:translateX(100%)}
+  .leaf.left{border-right:none}
+  .leaf.right{border-left:none}
+
+  /* Fireworks canvas */
+  canvas#fx{position:absolute;inset:0;z-index:1}
+
+  /* Cake */
+  .cake{
+    position:absolute;left:50%;bottom:12vh;transform:translateX(-50%);
+    z-index:2; display:flex;flex-direction:column;align-items:center;gap:8px
+  }
+  .cake .plate{width:min(70vw,520px);height:24px;border-radius:20px;background:#d7d7e0;box-shadow:0 6px 20px rgba(0,0,0,.35) inset;}
+  .cake .body{
+    width:min(64vw,460px);height:min(26vw,190px);
+    background:linear-gradient(180deg,#ffb6c1,#ff8fa3 55%,#ff6f91);
+    border-radius:18px 18px 10px 10px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.4)
+  }
+  .drip{position:absolute;width:36px;height:60px;background:#ffd9de;border-radius:16px;top:38px;box-shadow:inset 0 0 10px rgba(255,255,255,.6)}
+  .d1{left:12%}.d2{left:33%}.d3{left:56%}.d4{left:77%}
+  .candles{position:absolute;top:-38px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+  .candle{width:10px;height:38px;background:#fff;border-radius:4px;position:relative;box-shadow:inset 0 0 6px rgba(0,0,0,.25)}
+  .candle::after{content:"";position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+    width:10px;height:16px;border-radius:10px 10px 6px 6px;background:radial-gradient(ellipse at 50% 30%, #fff, #ffd27d 50%, rgba(255,160,0,.2) 70%, rgba(255,160,0,0) 80%);
+    filter:blur(0.2px);animation:flicker .12s infinite alternate;opacity:1;transition:opacity .8s ease}
+  @keyframes flicker{from{transform:translateX(-50%) scaleY(1)} to{transform:translateX(-50%) scaleY(1.12)}}
+  .blown .candle::after{opacity:0}
+
+  /* Curved rainbow text (SVG) */
+  .rainbow{
+    position:absolute;inset:0;display:grid;place-items:center;z-index:3;opacity:0;transition:opacity .6s ease
+  }
+  .rainbow svg{width:min(92vw,900px);height:auto}
+  .rainbow .txt{
+    font-weight:900; letter-spacing:.6px; font-size:clamp(20px,4.6vw,40px);
+    fill:url(#grad); filter:drop-shadow(0 6px 18px rgba(0,0,0,.6));
+  }
+
+  /* Wishes */
+  .wishes{
+    position:absolute;inset:0;display:grid;place-items:center;z-index:3;opacity:0;transition:opacity .6s ease
+  }
+  .wishbox{
+    text-align:center;padding:1rem 1.4rem;border-radius:20px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(4px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:min(92vw,820px)
+  }
+  .wishbox p{margin:.25rem 0;font-size:clamp(16px,3.8vw,26px);font-weight:700}
+
+  /* Final THANKS */
+  .thanks{
+    position:absolute;inset:0;display:grid;place-items:center;z-index:3;opacity:0;transition:opacity .6s ease
+  }
+  .wave{
+    font-weight:1000; font-size:clamp(28px,6vw,54px); letter-spacing:.6px;
+    text-transform:uppercase;
+    animation:wave 2.2s ease-in-out infinite;
+    text-shadow:0 6px 18px rgba(0,0,0,.6)
+  }
+  @keyframes wave{
+    0%,100%{transform:translateY(0)}
+    25%{transform:translateY(-4px)}
+    50%{transform:translateY(0)}
+    75%{transform:translateY(4px)}
+  }
+
+  /* Utility fade helpers controlled by JS */
+  .show{opacity:1}
+  .hide{opacity:0}
+
+  /* Scroll fallback if keyboard pops on mobile */
+  @media (max-height:520px){ body{overflow:auto} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Intro / Names -->
+  <section class="panel center">
+    <div class="card stack">
+      <h1>🎉 Meni tug‘ilgan kunim bilan tabriklagan do‘stlarimga KATTA RAHMAT!</h1>
+      <p class="lead">Quyida ismlar ro‘yxati. <b>“Ko‘rish”</b> tugmasini bossangiz shou boshlanadi 😉</p>
+
+      <div class="names" id="nameTags">
+        <!-- JS orqali to‘ldiriladi -->
+      </div>
+
+      <button class="btn" id="seeBtn">Ko‘rish</button>
+      <span class="hint">Avval ismlardan birini bosib, kim tabriklaganini aniqlashingiz mumkin.</span>
+    </div>
+  </section>
+
+  <!-- Stage -->
+  <section class="stage" aria-hidden="true">
+    <!-- Fireworks -->
+    <canvas id="fx"></canvas>
+
+    <!-- Cake -->
+    <div class="cake" id="cake">
+      <div class="candles" id="candles">
+        <div class="candle"></div><div class="candle"></div><div class="candle"></div><div class="candle"></div>
+      </div>
+      <div class="body">
+        <div class="drip d1"></div><div class="drip d2"></div><div class="drip d3"></div><div class="drip d4"></div>
+      </div>
+      <div class="plate"></div>
+    </div>
+
+    <!-- Rainbow curved text -->
+    <div class="rainbow" id="rainbow">
+      <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ff4d4d"/>
+            <stop offset="20%" stop-color="#ffa64d"/>
+            <stop offset="40%" stop-color="#fff44d"/>
+            <stop offset="60%" stop-color="#6dff6d"/>
+            <stop offset="80%" stop-color="#6dc6ff"/>
+            <stop offset="100%" stop-color="#c48dff"/>
+          </linearGradient>
+          <path id="arc" d="M100,360 C400,60 800,60 1100,360" />
+        </defs>
+        <text class="txt">
+          <textPath href="#arc" startOffset="50%" text-anchor="middle">🎂 17 yoshim qutlug‘ bo‘lsin! 🎉</textPath>
+        </text>
+      </svg>
+    </div>
+
+    <!-- Wishes -->
+    <div class="wishes" id="wishes">
+      <div class="wishbox" id="wishText">
+        <!-- 4 qator JS dan -->
+      </div>
+    </div>
+
+    <!-- Final Thanks -->
+    <div class="thanks" id="thanks">
+      <div class="wave">Meni tabriklagan hammaga RAHMAT! 💖</div>
+    </div>
+
+    <!-- Golden Door (in front) -->
+    <div class="door" id="door">
+      <div class="leaf left"></div>
+      <div class="leaf right"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ====== CONFIG: ismlar va tilaklar ====== */
+const names = [
+  "Onam",
+  "Opam",
+  "Ukam",
+  "Sohibjon",
+  "Muhammad",
+  "Mikasa",
+  "Laura",
+  "Obuline",
+  "Abdurauf"
+];
+
+const fourLineWishes = [
+  "Sog‘lik, baxt va tinchlik doimo hamroh bo‘lsin.",
+  "Orzularing ro‘yobga chiqsin, yangi yiling muvaffaqiyatli bo‘lsin.",
+  "Do‘stlar qalbingni doim iliq tutsin va kulguga to‘lsin.",
+  "17 yosh — yangi boshlanish, yorqin, boy va mazmunli bo‘lsin!"
+];
+
+/* =============== Names list render =============== */
+const nameTags = document.getElementById('nameTags');
+nameTags.innerHTML = names.map(n => `<span class="tag" data-name="${n}">${n}</span>`).join("");
+
+/* click on a name shows a small tooltip-like alert (simple) */
+document.querySelectorAll('.tag').forEach(el=>{
+  el.style.cursor='pointer';
+  el.addEventListener('click',()=>{
+    // quick highlight
+    el.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:300});
+    // show a small browser alert with message (mobile friendly)
+    alert(`${el.dataset.name} meni tug'ilgan kunim bilan tabriklagan! ❤️`);
+  });
+});
+
+/* =============== Door control & sequence =============== */
+const seeBtn = document.getElementById('seeBtn');
+const door = document.getElementById('door');
+const cake = document.getElementById('cake');
+const rainbow = document.getElementById('rainbow');
+const wishes = document.getElementById('wishes');
+const wishText = document.getElementById('wishText');
+const thanks = document.getElementById('thanks');
+
+/* Fireworks simple engine */
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+let W,H,particles=[],rockets=[],running=false;
+
+function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+function rand(min,max){return Math.random()*(max-min)+min}
+function color(){ return `hsl(${Math.floor(rand(0,360))}deg,100%,60%)` }
+
+function launch(){
+  rockets.push({x:rand(W*0.2,W*0.8),y:H,vy:rand(-9,-13),vx:rand(-1.2,1.2),color:color(),peak:rand(H*0.25,H*0.45)});
+}
+function explode(x,y,baseColor){
+  const count = 70;
+  for(let i=0;i<count;i++){
+    const ang = rand(0,Math.PI*2), sp = rand(1,5);
+    particles.push({x,y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp, life:rand(50,90), color: baseColor || color()});
+  }
+}
+function tick(){
+  if(!running) return;
+  ctx.fillStyle='rgba(10,13,26,0.28)'; ctx.fillRect(0,0,W,H);
+
+  if(Math.random()<0.05) launch();
+  for(let i=rockets.length-1;i>=0;i--){
+    const r = rockets[i];
+    r.x += r.vx; r.y += r.vy; r.vy += 0.12;
+    ctx.beginPath(); ctx.fillStyle='#fff'; ctx.fillRect(r.x-1,r.y-3,2,6);
+    if(r.y <= r.peak || r.vy>0){ explode(r.x,r.y,r.color); rockets.splice(i,1); }
+  }
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.life--;
+    ctx.globalCompositeOperation='lighter';
+    ctx.beginPath(); ctx.fillStyle=p.color; ctx.arc(p.x,p.y,2,0,Math.PI*2); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    if(p.life<=0) particles.splice(i,1);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* Sequence after button */
+seeBtn.addEventListener('click', () => {
+  // hide intro card smoothly
+  document.querySelector('.panel').classList.add('hide');
+  setTimeout(()=>{ document.querySelector('.panel').style.display='none'; }, 600);
+
+  // start fireworks and open door
+  running = true; tick();
+  setTimeout(()=> door.classList.add('open'), 50);
+
+  // after door opens -> reveal cake and show sequence
+  setTimeout(()=> {
+    // wait a bit for door
+    // candles stay lit for 3s, then blow
+    setTimeout(()=> {
+      cake.classList.add('blown');
+    }, 3000);
+
+    // show rainbow "17 yoshim..." for 5s after candle blow
+    setTimeout(()=> {
+      rainbow.classList.add('show');
+      setTimeout(()=> rainbow.classList.remove('show'), 5000);
+    }, 3200);
+
+    // show 4-line wishes for 6s
+    setTimeout(()=> {
+      wishText.innerHTML = fourLineWishes.map(l=>`<p>${l}</p>`).join("");
+      wishes.classList.add('show');
+      setTimeout(()=> wishes.classList.remove('show'), 6000);
+    }, 3200 + 5000 + 600);
+
+    // final thanks wave
+    setTimeout(()=> {
+      thanks.classList.add('show');
+    }, 3200 + 5000 + 600 + 6000 + 600);
+
+  }, 1200);
+});
+
+/* Accessibility: reduce motion if user prefers */
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  running = false;
+}
+
+/* allow tap to relaunch fireworks */
+canvas.addEventListener('click', (e)=>{
+  const rect = canvas.getBoundingClientRect();
+  explode(e.clientX - rect.left, e.clientY - rect.top);
+});
+</script>
+</body>
+</html>
